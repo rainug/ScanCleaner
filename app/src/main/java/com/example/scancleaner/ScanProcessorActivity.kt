@@ -4,6 +4,7 @@ import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import android.view.View
 import android.widget.Button
@@ -39,14 +40,21 @@ class ScanProcessorActivity : AppCompatActivity() {
         handleIntent(intent)
     }
 
-    private fun handleIntent(intent: Intent) {
+    private fun handleIntent(intent: Intent?) {
+        if (intent == null) return
         val action = intent.action
         val type = intent.type
 
         if (Intent.ACTION_SEND == action && type != null) {
             if (type.startsWith("image/")) {
                 // Get the URI from the intent
-                val imageUri = intent.getParcelableExtra<Uri>(Intent.EXTRA_STREAM)
+                val imageUri = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                    intent.getParcelableExtra(Intent.EXTRA_STREAM, Uri::class.java)
+                } else {
+                    @Suppress("DEPRECATION")
+                    intent.getParcelableExtra<Uri>(Intent.EXTRA_STREAM)
+                }
+                
                 if (imageUri != null) {
                     processImage(imageUri)
                 } else {
@@ -55,8 +63,7 @@ class ScanProcessorActivity : AppCompatActivity() {
                 }
             }
         } else {
-            // Not started via Share intent, maybe just tell user?
-            // Actually implementation depends, but here we expect Share.
+            // Not started via Share intent
             Toast.makeText(this, "Please open an image from your Gallery and Share to this app.", Toast.LENGTH_LONG).show()
         }
     }
@@ -69,7 +76,6 @@ class ScanProcessorActivity : AppCompatActivity() {
         executor.execute {
             try {
                 // Decode the image
-                // Note: handling large images might need sampling, keeping it simple for now
                 val inputStream = contentResolver.openInputStream(uri)
                 val originalBitmap = BitmapFactory.decodeStream(inputStream)
                 inputStream?.close()
