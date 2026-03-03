@@ -1,0 +1,8 @@
+<resources>
+    <string name="app_name">ScanCleaner</string>
+    <string name="clean_and_print">Clean &amp; Print</string>
+    <string name="processing">Processing image...</string>
+    <string name="print">Print</string>
+    <string name="no_image">No image received</string>
+    <string name="instructions">Open your gallery or scanner app, select an image, and tap Share -> Clean &amp; Print Scan.</string>
+</resources>
