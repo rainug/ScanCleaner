@@ -1,3 +1,38 @@
-# Project exclude paths
-/.gradle/
-/build/
+# Android-spezifische Git-Ignore
+
+# Gradle-Dateien und Build-Ordner
+.gradle/
+build/
+/*/build/
+
+# Android Studio-spezifische Dateien
+.idea/
+*.iml
+*.iws
+.DS_Store
+
+# Lokale Konfiguration (enthält oft Pfade zum SDK, sollte NIE in Git)
+local.properties
+
+# Log-Dateien
+*.log
+
+# Captures und Profiling-Daten
+captures/
+
+# Backup-Dateien (wie deine application.backup)
+*.backup
+*.bak
+*.swp
+
+# Kotlin-spezifische Dateien
+.kotlin/
+
+# Google Services (falls du sie später nutzt)
+# google-services.json
+
+# APKs und AARs (Build-Ergebnisse)
+*.apk
+*.aar
+*.ap_
+*.derived

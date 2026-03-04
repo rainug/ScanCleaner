@@ -15,8 +15,15 @@
         android:layout_marginBottom="24dp"/>
 
     <Button
+        android:id="@+id/btn_open_gallery"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="Bild aus Galerie öffnen"
+        android:layout_marginBottom="16dp"/>
+
+    <Button
         android:id="@+id/btn_start_scan"
-        android:layout_width="wrap_content"
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:text="Start Scan"/>
 
