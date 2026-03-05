@@ -1,11 +1,16 @@
 package com.example.scancleaner
 
+import android.content.ContentValues
 import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.Canvas
+import android.graphics.pdf.PdfDocument
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.os.Environment
+import android.provider.MediaStore
 import android.view.View
 import android.widget.Button
 import android.widget.ImageView
@@ -13,15 +18,16 @@ import android.widget.ProgressBar
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.print.PrintHelper
+import java.io.OutputStream
 import java.util.concurrent.Executors
 
 class ScanProcessorActivity : AppCompatActivity() {
 
     private lateinit var previewImage: ImageView
     private lateinit var printButton: Button
+    private lateinit var btnExportPdf: Button
     private lateinit var loadingIndicator: ProgressBar
     
-    // Store the processed bitmap
     private var cleanBitmap: Bitmap? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -30,13 +36,17 @@ class ScanProcessorActivity : AppCompatActivity() {
 
         previewImage = findViewById(R.id.previewImage)
         printButton = findViewById(R.id.printButton)
+        btnExportPdf = findViewById(R.id.btnExportPdf)
         loadingIndicator = findViewById(R.id.loadingIndicator)
 
         printButton.setOnClickListener {
             printCleanedImage()
         }
 
-        // Check if opened via "Share" or "Open With"
+        btnExportPdf.setOnClickListener {
+            exportToPdf()
+        }
+
         handleIntent(intent)
     }
 
@@ -47,7 +57,6 @@ class ScanProcessorActivity : AppCompatActivity() {
 
         if (Intent.ACTION_SEND == action && type != null) {
             if (type.startsWith("image/")) {
-                // Get the URI from the intent
                 val imageUri = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                     intent.getParcelableExtra(Intent.EXTRA_STREAM, Uri::class.java)
                 } else {
@@ -57,31 +66,24 @@ class ScanProcessorActivity : AppCompatActivity() {
                 
                 if (imageUri != null) {
                     processImage(imageUri)
-                } else {
-                    Toast.makeText(this, R.string.no_image, Toast.LENGTH_SHORT).show()
-                    finish()
                 }
             }
-        } else {
-            // Not started via Share intent
-            Toast.makeText(this, "Please open an image from your Gallery and Share to this app.", Toast.LENGTH_LONG).show()
         }
     }
 
     private fun processImage(uri: Uri) {
         loadingIndicator.visibility = View.VISIBLE
-        printButton.isEnabled = false
         
         val executor = Executors.newSingleThreadExecutor()
         executor.execute {
             try {
-                // Decode the image
                 val inputStream = contentResolver.openInputStream(uri)
                 val originalBitmap = BitmapFactory.decodeStream(inputStream)
                 inputStream?.close()
 
                 if (originalBitmap != null) {
-                    // Process: Remove light grey
+                    // Hier nutzen wir immer noch die ImageCleaner-Logik (OpenCV oder Fallback)
+                    // für das letzte Quäntchen "Weißheit"
                     val processed = ImageCleaner.cleanImage(originalBitmap)
                     cleanBitmap = processed
                     
@@ -89,29 +91,59 @@ class ScanProcessorActivity : AppCompatActivity() {
                         previewImage.setImageBitmap(processed)
                         loadingIndicator.visibility = View.GONE
                         printButton.isEnabled = true
-                    }
-                } else {
-                    runOnUiThread {
-                        Toast.makeText(this@ScanProcessorActivity, "Failed to decode image", Toast.LENGTH_SHORT).show()
-                        loadingIndicator.visibility = View.GONE
+                        btnExportPdf.isEnabled = true
                     }
                 }
             } catch (e: Exception) {
                 e.printStackTrace()
-                runOnUiThread {
-                    Toast.makeText(this@ScanProcessorActivity, "Error: ${e.message}", Toast.LENGTH_SHORT).show()
-                    loadingIndicator.visibility = View.GONE
-                }
             }
+        }
+    }
+
+    private fun exportToPdf() {
+        val bitmap = cleanBitmap ?: return
+        
+        val pdfDocument = PdfDocument()
+        val pageInfo = PdfDocument.PageInfo.Builder(bitmap.width, bitmap.height, 1).create()
+        val page = pdfDocument.startPage(pageInfo)
+        
+        val canvas = page.canvas
+        canvas.drawBitmap(bitmap, 0f, 0f, null)
+        pdfDocument.finishPage(page)
+
+        val fileName = "Scan_${System.currentTimeMillis()}.pdf"
+        
+        try {
+            val outputStream: OutputStream?
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                val contentValues = ContentValues().apply {
+                    put(MediaStore.MediaColumns.DISPLAY_NAME, fileName)
+                    put(MediaStore.MediaColumns.MIME_TYPE, "application/pdf")
+                    put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOCUMENTS)
+                }
+                val uri = contentResolver.insert(MediaStore.Files.getContentUri("external"), contentValues)
+                outputStream = uri?.let { contentResolver.openOutputStream(it) }
+            } else {
+                val path = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOCUMENTS)
+                val file = java.io.File(path, fileName)
+                outputStream = java.io.FileOutputStream(file)
+            }
+
+            outputStream?.use { 
+                pdfDocument.writeTo(it)
+                Toast.makeText(this, "PDF gespeichert in Dokumente", Toast.LENGTH_LONG).show()
+            }
+        } catch (e: Exception) {
+            Toast.makeText(this, "Fehler: ${e.message}", Toast.LENGTH_SHORT).show()
+        } finally {
+            pdfDocument.close()
         }
     }
 
     private fun printCleanedImage() {
         cleanBitmap?.let { bitmap ->
             val printHelper = PrintHelper(this)
-            // FIT so the whole document is visible on paper
             printHelper.scaleMode = PrintHelper.SCALE_MODE_FIT
-            // This launches the System Print Dialog
             printHelper.printBitmap("Cleaned Scan Job", bitmap)
         }
     }

@@ -9,10 +9,10 @@
     <TextView
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:text="@string/instructions"
-        android:textSize="18sp"
-        android:textAlignment="center"
-        android:layout_marginBottom="24dp"/>
+        android:text="ScanCleaner"
+        android:textSize="24sp"
+        android:textStyle="bold"
+        android:layout_marginBottom="32dp"/>
 
     <Button
         android:id="@+id/btn_open_gallery"
@@ -25,6 +25,13 @@
         android:id="@+id/btn_start_scan"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:text="Start Scan"/>
+        android:text="Einzelne Seite scannen"
+        android:layout_marginBottom="16dp"/>
+
+    <Button
+        android:id="@+id/btn_multi_scan"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="Mehrere Seiten scannen"/>
 
 </LinearLayout>
